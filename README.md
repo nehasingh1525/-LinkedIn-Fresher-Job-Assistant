@@ -1,120 +1,252 @@
-# NextStep — LinkedIn Fresher Job Assistant
+# NextStep — AI Career Assistant Platform
 
-A LinkedIn-only job search companion for freshers. It analyzes job descriptions supplied by the user, explains a transparent profile match, prepares optional AI-assisted application materials, and always leaves review and submission to the user. It does not scrape LinkedIn, log in to LinkedIn, collect LinkedIn credentials or cookies, or submit applications.
+**NextStep** is a full-stack, production-grade AI Career Assistant platform built for freshers, students, recent graduates, and job seekers. It combines authorized job discovery, an explainable 8-factor job matching engine, PDF/DOCX resume intelligence and tailoring, a guided application workflow, dynamic AI mock interviews with sandboxed coding evaluation, personalized learning roadmaps, real-time career analytics, notifications, and a role-based admin console.
 
-## Architecture
+> **Ethical Automation & Truthfulness Guarantee**
+> - NextStep **never** scrapes LinkedIn, collects LinkedIn passwords/cookies, or bypasses platform restrictions.
+> - NextStep **never** auto-submits job applications—final review and submission always require explicit user action and confirmation.
+> - NextStep **never** fabricates candidate skills, work history, certifications, or quantified metrics in generated resumes or application materials.
 
-- **React + Vite client** — responsive dashboard, profile editor, job search, match details, confirmation dialog, tracker, and settings.
-- **Express REST API** — registration/login, profile and resume, job analysis, matching, application preparation, status changes, and dashboard analytics.
-- **MongoDB + Mongoose** — private user/profile documents, PDF resume data, and per-user job/search history.
-- **AI provider** — optional OpenAI chat completions API for grounded cover letters, recruiter messages, application answers, and resume suggestions. Explainable match scoring and resume skill extraction work locally without an AI API key.
-- **Application flow** — a confirmation opens only the original LinkedIn URL. An application is recorded as submitted only after the user separately confirms manual submission.
+---
 
-## Folder structure
+## Tech Stack
+
+| Layer | Technologies |
+|---|---|
+| **Frontend** | React 18, Vite 6, React Router v7, Lucide Icons, custom responsive CSS & SVG charts |
+| **Backend** | Node.js (ESM), Express 4, Zod validation, Multer (memory storage), Helmet, Express Rate Limit |
+| **Database** | MongoDB & Mongoose 9 (23 domain models with ownership checks & indexing) |
+| **Document Processing** | `pdf-parse`, `mammoth` (DOCX input), `pdfkit` (PDF export), `docx` (DOCX export) |
+| **AI Providers** | Centralized multi-provider abstraction supporting OpenAI, Google Gemini, Groq, and OpenAI-compatible APIs |
+| **Email & Auth** | `bcryptjs`, `jsonwebtoken` (HTTP-only cookies + CSRF double-submit token), `nodemailer` |
+| **Testing** | Vitest, Supertest, React Testing Library, JSDOM, isolated local `mongod` test harness |
+
+---
+
+## Project Structure
 
 ```text
 .
-├── client/
+├── client/                              # React + Vite SPA workspace
 │   ├── index.html
-│   ├── vite.config.js
-│   └── src/
-│       ├── main.jsx
-│       └── styles.css
-├── server/
-│   ├── .env.example
 │   ├── package.json
-│   └── src/
-│       └── index.js
+│   ├── vite.config.js                   # Dev proxy (/api -> http://localhost:4000)
+│   ├── vitest.config.js
+│   ├── src/
+│   │   ├── main.jsx                     # React root mount
+│   │   ├── App.jsx                      # Client routes & role-guarded route wrapper
+│   │   ├── styles.css                   # Responsive SaaS design system
+│   │   ├── api/
+│   │   │   └── client.js                # Cookie + X-CSRF-Token fetch client
+│   │   ├── context/
+│   │   │   └── AuthContext.jsx          # Auth session, role & unread notification state
+│   │   ├── components/
+│   │   │   ├── AppShell.jsx             # Sidebar navigation, topbar, separate Admin link
+│   │   │   ├── Charts.jsx               # SVG TrendLineChart & BarChart components
+│   │   │   └── UI.jsx                   # PageHeader, StatCard, Badges, ConsentDialog, ToastStack
+│   │   └── pages/
+│   │       ├── AuthPage.jsx             # Login, Register, Forgot/Reset Password, Email Verify
+│   │       ├── OverviewPage.jsx         # Career overview & ranked job recommendations
+│   │       ├── DiscoverJobsPage.jsx     # Multi-filter search, LinkedIn JD analyzer, feeds, recent views
+│   │       ├── JobMatchPage.jsx         # 8-factor match breakdown & mandatory eligibility view
+│   │       ├── ApplicationsPage.jsx     # Kanban/Table tracker, 7-step workflow, 12-format AI kit
+│   │       ├── ResumeStudioPage.jsx     # Multi-resume PDF/DOCX studio, ATS check, versioning & export
+│   │       ├── InterviewPage.jsx        # Mock interviews, Web Speech dictation, JS coding sandbox & reports
+│   │       ├── RoadmapPage.jsx          # Skill gap analysis, weekly milestones & study hour logs
+│   │       ├── AnalyticsPage.jsx        # Date-filtered funnel, trends, skill demand & source charts
+│   │       ├── NotificationsPage.jsx    # In-app feed & scheduled follow-up/interview reminders
+│   │       ├── ProfileSettingsPage.jsx  # Candidate profile, configurable weights, sessions & prefs
+│   │       └── AdminPage.jsx            # Admin console (users, job sources, AI usage, audit logs)
+│   └── tests/
+│       ├── setup.js
+│       └── App.test.jsx                 # Frontend component & navigation tests
+│
+├── server/                              # Express + Mongoose REST API workspace
+│   ├── .env.example                     # Environment variable template
+│   ├── package.json
+│   ├── vitest.config.js
+│   ├── src/
+│   │   ├── index.js                     # Server bootstrap & default job source seeding
+│   │   ├── app.js                       # Express app factory (security middleware + routers)
+│   │   ├── config/
+│   │   │   ├── db.js                    # MongoDB connection management
+│   │   │   └── env.js                   # Explicit server/.env loading & Zod schema validation
+│   │   ├── middleware/
+│   │   │   ├── auth.js                  # JWT HTTP-only session auth, revocation & RBAC
+│   │   │   ├── csrf.js                  # Origin/Referer + double-submit CSRF protection
+│   │   │   ├── rateLimit.js             # Tiered API, auth & AI rate limiters
+│   │   │   ├── validate.js              # Zod request body validator
+│   │   │   ├── audit.js                 # Redacted security & admin audit logger
+│   │   │   └── errorHandler.js          # Safe centralized error serializer
+│   │   ├── models/                      # 23 Mongoose schemas + barrel export (index.js)
+│   │   │   ├── User.js
+│   │   │   ├── CandidateProfile.js
+│   │   │   ├── Resume.js
+│   │   │   ├── ResumeVersion.js
+│   │   │   ├── Job.js
+│   │   │   ├── JobSource.js
+│   │   │   ├── JobMatch.js
+│   │   │   ├── SavedJob.js
+│   │   │   ├── Application.js
+│   │   │   ├── ApplicationHistory.js
+│   │   │   ├── Interview.js
+│   │   │   ├── InterviewSession.js
+│   │   │   ├── InterviewQuestion.js
+│   │   │   ├── InterviewAnswer.js
+│   │   │   ├── InterviewReport.js
+│   │   │   ├── Skill.js
+│   │   │   ├── LearningRoadmap.js
+│   │   │   ├── LearningMilestone.js
+│   │   │   ├── LearningProgress.js
+│   │   │   ├── Notification.js
+│   │   │   ├── Reminder.js
+│   │   │   ├── AIUsage.js
+│   │   │   └── AuditLog.js
+│   │   ├── services/
+│   │   │   ├── profileService.js
+│   │   │   ├── emailService.js
+│   │   │   ├── notificationService.js
+│   │   │   ├── jobs/
+│   │   │   │   └── jobDiscoveryService.js
+│   │   │   └── ai/
+│   │   │       ├── aiProvider.js
+│   │   │       ├── jobDescriptionAnalyzer.js
+│   │   │       ├── jobMatchingService.js
+│   │   │       ├── resumeIntelligenceService.js
+│   │   │       ├── applicationAssistantService.js
+│   │   │       ├── interviewService.js
+│   │   │       └── roadmapService.js
+│   │   ├── routes/
+│   │   │   ├── authRoutes.js
+│   │   │   ├── profileRoutes.js
+│   │   │   ├── jobRoutes.js
+│   │   │   ├── resumeRoutes.js
+│   │   │   ├── applicationRoutes.js
+│   │   │   ├── interviewRoutes.js
+│   │   │   ├── roadmapRoutes.js
+│   │   │   ├── analyticsRoutes.js
+│   │   │   ├── notificationRoutes.js
+│   │   │   └── adminRoutes.js
+│   │   └── utils/
+│   │       ├── crypto.js                # SHA-256, tokens, filename sanitization, log redaction
+│   │       ├── pagination.js            # Paginated query & metadata helpers
+│   │       └── skills.js                # Curated skill catalog, aliases & verified doc URLs
+│   └── tests/
+│       ├── helpers/testDb.js            # Ephemeral local mongod runner for API tests
+│       ├── services.test.js             # Deterministic intelligence & sandbox unit tests
+│       └── api.test.js                  # End-to-end REST API integration tests
+│
+├── package.json                         # npm workspaces root scripts (dev, build, start, test)
 ├── .gitignore
-├── package.json
-├── package-lock.json
-└── README.md
+├── PROJECT_ARCHITECTURE.md
+├── API_DOCUMENTATION.md
+├── DATABASE_SCHEMA.md
+├── AI_ARCHITECTURE.md
+├── SECURITY.md
+├── ENVIRONMENT_SETUP.md
+├── DEPLOYMENT.md
+├── TESTING.md
+└── PROJECT_PROGRESS.md
 ```
 
-## Requirements and installation
+---
 
-- Node.js 20.19 or newer and npm
-- MongoDB Community Server running locally, or a MongoDB Atlas connection string
-- Optional: an OpenAI API key for generated application materials
+## Core Modules & Features
 
-From the project root in PowerShell:
+### 1. Job Discovery Engine (`/discover`)
+- Search and filter by **title, company, skills, location, work mode (`remote` / `hybrid` / `onsite`), employment type (`full-time` / `internship` / `contract`), fresher/entry-level flag, graduation year, posting date, salary, and job source**.
+- Pluggable provider adapter architecture in `jobDiscoveryService.js` supporting **Remotive**, **Arbeitnow**, **Greenhouse** public boards, **Lever** public boards, licensed **Adzuna** APIs, and **user-submitted LinkedIn job URLs/descriptions**.
+- Automatic SHA-256 fingerprint **duplicate detection**, **save & bookmark** toggles, **recently viewed** tracking, expired listing flags, and **personalized job recommendations** with clear reasons.
 
+### 2. Explainable Job Matching Engine (`/matches`, `/matches/:jobId`)
+- Configurable **8-parameter weighted scoring** (defaults: Technical Skills `30%`, Education `15%`, Experience `15%`, Projects `15%`, Role Relevance `10%`, Location `5%`, Graduation Year `5%`, Resume Relevance `5%`), automatically normalized across available profile/job fields.
+- Separates **Mandatory Eligibility** (`Eligible`, `Potentially Eligible`, `Not Eligible`, `Insufficient Information`) so high skill overlap never masks degree, graduation-year, or experience disqualifications.
+- Displays matched, missing, and transferable skills, strengths, weaknesses, improvement suggestions, verified learning links, and optional consented semantic AI analysis.
+
+### 3. AI Resume Studio (`/resumes`)
+- Multi-resume upload (**PDF** and **DOCX**, max 5 MB) with **magic-byte signature verification** (`%PDF` / `PK`), text extraction (`pdf-parse` / `mammoth`), and manual editing.
+- **ATS & Completeness Analyzer**: Evaluates section completeness, bullet/action-verb formatting, and job-specific keyword coverage (explicitly noting it is a NextStep completeness analysis, not an external ATS vendor score).
+- **Factually Grounded Resume Builder**: Tailors summary and skill ordering to a target job while strictly whitelisting verified candidate skills, storing **version history** (`ResumeVersion`), and exporting clean **PDF** and **DOCX** files.
+
+### 4. Application Assistant & Tracker (`/applications`)
+- **10 application statuses** (`Saved`, `Preparing`, `Ready to Apply`, `Applied`, `Assessment`, `Interview Scheduled`, `Interview Completed`, `Offer Received`, `Rejected`, `Withdrawn`) across **Table** and **Kanban** views.
+- Guided **7-step workflow** (`Job Selected` → `Match Analyzed` → `Resume Optimized` → `Cover Letter` → `Application Answers` → `User Review` → `Manual Submit`).
+- Generates cover letters, LinkedIn recruiter messages, connection requests, HR emails, referral requests, screening Q&A, and tailored interview pitches across **4 tones** (`Professional`, `Friendly`, `Concise`, `Formal`)—only after explicit user consent.
+- Enforces `submissionConfirmed: true` before marking any application as `Applied`, tracks immutable status history, recruiter contacts, and follow-up/interview reminders.
+
+### 5. AI Interview Intelligence (`/interview`)
+- Dynamically selects relevant interview categories (Technical, DSA, JavaScript, React, Node.js, Python, Java, SQL & DBMS, OS, Networks, System Design, Project-based, Behavioral, HR) based on the job and candidate profile.
+- Configurable duration, difficulty (`fresher`, `easy`, `medium`, `hard`), text mode, and browser Web Speech dictation where supported.
+- **Executable JavaScript Coding Sandbox** (`node:vm` with timeout) for DSA coding prompts plus **7-criterion evaluation**, adaptive follow-up questions, and persistent `InterviewReport` score history.
+
+### 6. Career Learning Roadmap (`/roadmap`) & Analytics (`/analytics`)
+- **Roadmaps**: Compares candidate skills vs. target job/role requirements, generates weekly milestones with interactive daily checklists, practice questions, project ideas, verified official documentation links, and study-hour logs.
+- **Analytics**: Date-filtered (`7` / `30` / `90` / `365` days) KPIs, application funnel, status distribution, weekly trends, interview score progression, top demanded skills, job source breakdown, and baseline-to-tailored ATS delta computed strictly from stored database records.
+
+### 7. Notifications (`/notifications`) & Admin Console (`/admin`)
+- In-app notifications, scheduled follow-up/interview/learning reminders, and optional SMTP email delivery.
+- Separate role-gated **Admin Console** (`role === 'admin'`) with system health, AI provider token/cost monitoring (`AIUsage`), job source management, user activation/suspension controls (without exposing candidate resumes or private messages), and `AuditLog` inspection.
+
+---
+
+## Prerequisites & Local Setup
+
+### Prerequisites
+- **Node.js** `20.19+` and **npm**
+- **MongoDB Community Server** (`7.x` / `8.x`) running locally on `127.0.0.1:27017`, or a MongoDB Atlas URI
+- **Optional**: API keys for OpenAI, Gemini, Groq, Adzuna, or SMTP
+
+### 1. Install Dependencies
+From the repository root:
 ```powershell
 npm install
-Copy-Item server\.env.example server\.env
 ```
 
-Edit `server\.env` and replace `JWT_SECRET` with a long, private random value. Keep `.env` out of version control. `OPENAI_API_KEY` is optional; without it, profile management, job matching, tracking, and the dashboard still work, while AI-generated preparation returns an explicit setup message.
-
-Generate a private JWT secret in PowerShell:
-
+### 2. Configure Environment Variables
+Copy the template to `server/.env`:
 ```powershell
-$bytes = New-Object byte[] 32
+Copy-Item server\.env.example server\.env
+```
+Edit `server/.env` and set a private `JWT_SECRET` (minimum 32 characters). Generate one in PowerShell:
+```powershell
+$bytes = New-Object byte[] 48
 [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
 [Convert]::ToBase64String($bytes)
 ```
 
-## MongoDB setup
+> **Note**: Without AI, Adzuna, or SMTP keys, authentication, profile management, job discovery (Remotive/Arbeitnow/manual LinkedIn), explainable job matching, ATS checks, resume tailoring/export, application tracking, roadmaps, analytics, and curated/sandboxed mock interviews all work locally. AI generation endpoints explicitly report what provider credential is needed when unconfigured.
 
-### Local MongoDB
-
-Install MongoDB Community Server for Windows and start its MongoDB Server service. The default URI in `server/.env.example` connects to:
-
-```text
-mongodb://127.0.0.1:27017/linkedin_fresher_assistant
-```
-
-MongoDB creates the database and collections when the first account/job is saved.
-
-### MongoDB Atlas
-
-Create an Atlas cluster, create a database user, permit your development IP in Network Access, and copy the Node.js connection URI into `MONGODB_URI` in `server/.env`. Do not put database credentials in frontend code or commit `.env`.
-
-## Backend setup
-
-The API uses Express, Mongoose, JWT-backed HTTP-only cookies, bcrypt password hashing, Multer memory uploads, and PDF text extraction. Start both applications in development mode from the root:
-
+### 3. Start MongoDB & Run in Development
+Ensure your MongoDB Server service is running, then from the repository root:
 ```powershell
 npm run dev
 ```
+- **Frontend SPA**: `http://localhost:5173`
+- **Backend API**: `http://localhost:4000` (health check: `http://localhost:4000/api/health`)
 
-Or start the API only:
+---
 
-```powershell
-npm run dev --workspace server
-```
+## Available Scripts
 
-The API listens on `http://localhost:4000`; check `http://localhost:4000/api/health`.
+| Command (from root) | Description |
+|---|---|
+| `npm run dev` | Starts both `server` (`node --watch src/index.js`) and `client` (`vite --host 0.0.0.0`) concurrently |
+| `npm run build` | Builds the production Vite bundle into `client/dist/` |
+| `npm start` | Starts the Express backend (`node server/src/index.js`) |
+| `npm test` | Runs backend Vitest suite (`server/tests/*.test.js`) followed by frontend Vitest suite (`client/tests/*.test.jsx`) |
+| `npm test --workspace server` | Runs backend unit & MongoDB integration tests only |
+| `npm test --workspace client` | Runs frontend React Testing Library tests only |
 
-## Frontend setup
+---
 
-Vite serves the client at `http://localhost:5173` and proxies `/api` requests to Express:
+## Additional Documentation
 
-```powershell
-npm run dev --workspace client
-```
-
-For a production client build:
-
-```powershell
-npm run build
-npm start
-```
-
-Deploy the frontend and API behind HTTPS on the same site (or configure `CLIENT_ORIGIN` to the exact frontend origin). Use a managed MongoDB service for production, set `NODE_ENV=production`, and configure a private `JWT_SECRET`.
-
-## User flow
-
-1. Register/sign in, then complete your profile and optionally upload a PDF resume (maximum 5 MB).
-2. Paste a LinkedIn job description and optionally its original `linkedin.com/jobs/...` URL. No listing is fetched or scraped.
-3. Review the skills, education, graduation year, experience checks, score, and any unclear requirements.
-4. Optionally prepare application materials after setting `OPENAI_API_KEY`. Before each request, explicitly consent to send the job description and selected profile/resume details to the configured OpenAI API. Review and correct AI output before using it.
-5. Use **Review & open LinkedIn** to see the confirmation dialog. Confirming only opens the original LinkedIn page; it does not submit the application.
-6. After you submit manually on LinkedIn, open the job details and select **I submitted manually** to update the tracker.
-
-## Notes
-
-- Profile form values and PDF are private to the signed-in account. PDF uploads are memory-buffered, size-limited, parsed, and stored in MongoDB.
-- Match scores are heuristic guidance based on the supplied description and profile, not a guarantee of eligibility or hiring outcomes.
-- The tracker search filters the user's saved descriptions by title, location, skills, or salary text, with status, match-score, and experience filters. It does not fetch LinkedIn listings; users supply links/descriptions because this project does not assume access to a permitted LinkedIn jobs API.
-- This starter uses an optional OpenAI-compatible API for preparation, not resume/job submissions. Never add LinkedIn passwords, browser cookies, session tokens, scraping, CAPTCHA bypass, or auto-submit automation.
+- [PROJECT_ARCHITECTURE.md](file:///C:/Users/rahul/Downloads/-LinkedIn-Fresher-Job-Assistant-main/-LinkedIn-Fresher-Job-Assistant-main/PROJECT_ARCHITECTURE.md) — Layered system and module design
+- [API_DOCUMENTATION.md](file:///C:/Users/rahul/Downloads/-LinkedIn-Fresher-Job-Assistant-main/-LinkedIn-Fresher-Job-Assistant-main/API_DOCUMENTATION.md) — Complete REST endpoint reference
+- [DATABASE_SCHEMA.md](file:///C:/Users/rahul/Downloads/-LinkedIn-Fresher-Job-Assistant-main/-LinkedIn-Fresher-Job-Assistant-main/DATABASE_SCHEMA.md) — All 23 MongoDB collections & indexes
+- [AI_ARCHITECTURE.md](file:///C:/Users/rahul/Downloads/-LinkedIn-Fresher-Job-Assistant-main/-LinkedIn-Fresher-Job-Assistant-main/AI_ARCHITECTURE.md) — Multi-provider AI layer, Zod validation & prompt safety
+- [SECURITY.md](file:///C:/Users/rahul/Downloads/-LinkedIn-Fresher-Job-Assistant-main/-LinkedIn-Fresher-Job-Assistant-main/SECURITY.md) — Auth, CSRF, rate limiting, file validation & RBAC controls
+- [ENVIRONMENT_SETUP.md](file:///C:/Users/rahul/Downloads/-LinkedIn-Fresher-Job-Assistant-main/-LinkedIn-Fresher-Job-Assistant-main/ENVIRONMENT_SETUP.md) — All environment variables explained
+- [DEPLOYMENT.md](file:///C:/Users/rahul/Downloads/-LinkedIn-Fresher-Job-Assistant-main/-LinkedIn-Fresher-Job-Assistant-main/DEPLOYMENT.md) — Production build and reverse-proxy deployment guide
+- [TESTING.md](file:///C:/Users/rahul/Downloads/-LinkedIn-Fresher-Job-Assistant-main/-LinkedIn-Fresher-Job-Assistant-main/TESTING.md) — Automated test coverage and commands
+- [PROJECT_PROGRESS.md](file:///C:/Users/rahul/Downloads/-LinkedIn-Fresher-Job-Assistant-main/-LinkedIn-Fresher-Job-Assistant-main/PROJECT_PROGRESS.md) — Phase-by-phase implementation status
